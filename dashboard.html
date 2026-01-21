@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$BARK Dashboard - Live Raid Tracking</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --dark: #0f172a;
+            --dark-lighter: #1e293b;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        
+        .header {
+            background: var(--dark-lighter);
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+        }
+        
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: var(--dark-lighter);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        
+        .section {
+            background: var(--dark-lighter);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--primary);
+        }
+        
+        .leaderboard-item {
+            display: grid;
+            grid-template-columns: 50px 1fr auto auto auto;
+            gap: 1rem;
+            align-items: center;
+            padding: 1rem;
+            background: var(--dark);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .rank {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+        
+        .username {
+            font-weight: 600;
+        }
+        
+        .badge {
+            background: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+        
+        .post-item {
+            background: var(--dark);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-left: 3px solid var(--primary);
+        }
+        
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .post-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .post-metrics {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+        
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            padding: 1rem;
+            border-radius: 8px;
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>$BARK Live Dashboard</h1>
+            <div class="live-badge">
+                <div class="live-dot"></div>
+                <span>LIVE</span>
+            </div>
+        </div>
+        
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="total-distributed">-</div>
+                <div class="stat-label">Total Distributed (SOL)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="active-raiders">-</div>
+                <div class="stat-label">Active Raiders</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="posts-this-hour">-</div>
+                <div class="stat-label">Posts This Hour</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="total-posts">-</div>
+                <div class="stat-label">Total Posts Tracked</div>
+            </div>
+        </div>
+        
+        <!-- Current Hour Leaderboard -->
+        <div class="section">
+            <h2 class="section-title">🏆 Current Hour Leaders</h2>
+            <div id="leaderboard" class="loading">Loading...</div>
+        </div>
+        
+        <!-- Recent Posts -->
+        <div class="section">
+            <h2 class="section-title">📝 Recent Posts</h2>
+            <div id="recent-posts" class="loading">Loading...</div>
+        </div>
+        
+        <!-- Recent Distributions -->
+        <div class="section">
+            <h2 class="section-title">💰 Recent Distributions</h2>
+            <div id="recent-distributions" class="loading">Loading...</div>
+        </div>
+    </div>
+    
+    <script>
+        // Fetch and update live data
+        async function fetchLiveData() {
+            try {
+                const response = await fetch('/api/stats/live');
+                if (!response.ok) throw new Error('Failed to fetch data');
+                
+                const data = await response.json();
+                
+                // Update stats
+                document.getElementById('total-distributed').textContent = 
+                    data.total_distributed.toFixed(4);
+                document.getElementById('active-raiders').textContent = 
+                    data.active_raiders;
+                document.getElementById('posts-this-hour').textContent = 
+                    data.posts_this_hour;
+                document.getElementById('total-posts').textContent = 
+                    data.total_posts;
+                
+                // Update leaderboard
+                const leaderboard = document.getElementById('leaderboard');
+                if (data.top_raiders.length === 0) {
+                    leaderboard.innerHTML = '<p class="loading">No raiders yet. Be the first to raid!</p>';
+                } else {
+                    leaderboard.innerHTML = data.top_raiders.map(raider => `
+                        <div class="leaderboard-item">
+                            <div class="rank">#${raider.rank}</div>
+                            <div class="username">@${raider.username}</div>
+                            <div class="badge">${raider.posts_count} posts</div>
+                            <div class="badge">Score: ${raider.quality_score}</div>
+                            <div class="badge">${raider.wallet_verified ? '✓ Verified' : '⚠ No Wallet'}</div>
+                        </div>
+                    `).join('');
+                }
+                
+                // Update recent posts
+                const postsEl = document.getElementById('recent-posts');
+                if (data.recent_posts.length === 0) {
+                    postsEl.innerHTML = '<p class="loading">No posts yet</p>';
+                } else {
+                    postsEl.innerHTML = data.recent_posts.slice(0, 10).map(post => `
+                        <div class="post-item">
+                            <div class="post-header">
+                                <strong>@${post.username}</strong>
+                                <span>${new Date(post.created_at).toLocaleString()}</span>
+                            </div>
+                            <div class="post-text">${escapeHtml(post.text)}</div>
+                            <div class="post-metrics">
+                                <span>❤️ ${post.likes}</span>
+                                <span>🔄 ${post.retweets}</span>
+                                <span>⭐ Score: ${post.quality_score}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                
+                // Update recent distributions
+                const distEl = document.getElementById('recent-distributions');
+                if (data.recent_distributions.length === 0) {
+                    distEl.innerHTML = '<p class="loading">No distributions yet</p>';
+                } else {
+                    distEl.innerHTML = data.recent_distributions.map(dist => `
+                        <div class="post-item">
+                            <div class="post-header">
+                                <strong>${dist.total_amount.toFixed(6)} SOL</strong>
+                                <span>${new Date(dist.timestamp).toLocaleString()}</span>
+                            </div>
+                            <div class="post-metrics">
+                                <span>👥 ${dist.recipients_count} raiders</span>
+                                <span>📝 ${dist.posts_considered} posts</span>
+                                <span>✓ ${dist.status}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                
+            } catch (error) {
+                console.error('Error fetching live data:', error);
+                document.getElementById('leaderboard').innerHTML = 
+                    '<div class="error">Failed to load data. Retrying...</div>';
+            }
+        }
+        
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Initial load
+        fetchLiveData();
+        
+        // Refresh every 10 seconds
+        setInterval(fetchLiveData, 10000);
+        
+        // Update last updated time
+        setInterval(() => {
+            const now = new Date().toLocaleTimeString();
+            console.log('Dashboard updated:', now);
+        }, 10000);
+    </script>
+</body>
+</html>
