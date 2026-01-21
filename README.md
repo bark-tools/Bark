@@ -62,7 +62,7 @@ Track your performance:
 
 ## 🔗 Links
 
-- Dashboard: Coming soon
+- Dashboard: bark.tools
 - Twitter: Follow us for updates
 - Telegram: Join our community (link in Twitter bio)
 
